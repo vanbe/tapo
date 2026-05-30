@@ -1,7 +1,8 @@
 use rmcp::ErrorData as McpError;
 use rmcp::model::CallToolResult;
 use tapo::DiscoveryResult;
-use tapo::requests::Color;
+use tapo::requests::{Color, TemperatureUnitKE100};
+use tapo::responses::ChildDeviceHubResult;
 
 use crate::config::AppConfig;
 use crate::errors::TapoMcpError;
@@ -29,6 +30,9 @@ pub async fn control_device(
             }
             SetCapabilityRequest::OnOff { value } => {
                 apply_on_off(&params.id, &checked, *value).await?
+            }
+            SetCapabilityRequest::TargetTemperature { value } => {
+                apply_target_temperature(&params.id, &checked, *value).await?
             }
         }
     }
@@ -147,6 +151,43 @@ async fn apply_on_off(id: &str, checked: &CheckedDevice, on: bool) -> Result<(),
                 id: id.to_string(),
                 capability: "OnOff".to_string(),
                 expected: "a power strip child".to_string(),
+            });
+        }
+    }
+
+    Ok(())
+}
+
+async fn apply_target_temperature(
+    id: &str,
+    checked: &CheckedDevice,
+    value: u8,
+) -> Result<(), TapoMcpError> {
+    match checked {
+        CheckedDevice::HubChild {
+            handler,
+            child_id,
+            child,
+        } => {
+            if !matches!(child, ChildDeviceHubResult::KE100(_)) {
+                return Err(TapoMcpError::WrongDeviceType {
+                    id: id.to_string(),
+                    capability: "TargetTemperature".to_string(),
+                    expected: "a KE100 thermostatic radiator valve".to_string(),
+                });
+            }
+            handler
+                .ke100_unchecked(child_id.clone())
+                .set_target_temperature(value, TemperatureUnitKE100::Celsius)
+                .await?;
+        }
+        CheckedDevice::Parent(_)
+        | CheckedDevice::PowerStripChild { .. }
+        | CheckedDevice::PowerStripEnergyMonitoringChild { .. } => {
+            return Err(TapoMcpError::WrongDeviceType {
+                id: id.to_string(),
+                capability: "TargetTemperature".to_string(),
+                expected: "a KE100 thermostatic radiator valve (hub child)".to_string(),
             });
         }
     }

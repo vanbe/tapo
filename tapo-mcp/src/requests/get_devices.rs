@@ -183,6 +183,7 @@ async fn fetch_children(
 
 fn hub_child_to_child_device(child: ChildDeviceHubResult) -> ChildDevice {
     let mut get_capabilities = vec![GetCapability::DeviceInfo];
+    let mut set_capabilities = vec![];
     match &child {
         ChildDeviceHubResult::S200(_)
         | ChildDeviceHubResult::T100(_)
@@ -191,13 +192,16 @@ fn hub_child_to_child_device(child: ChildDeviceHubResult) -> ChildDevice {
         ChildDeviceHubResult::T31X(_) => {
             get_capabilities.push(GetCapability::TemperatureHumidityRecords)
         }
+        ChildDeviceHubResult::KE100(_) => {
+            set_capabilities.push(SetCapability::TargetTemperature);
+        }
         _ => {}
     }
     ChildDevice {
         id: child.device_id().to_string(),
         name: child.nickname().to_string(),
         model: child.model().to_string(),
-        set_capabilities: vec![],
+        set_capabilities,
         get_capabilities,
     }
 }

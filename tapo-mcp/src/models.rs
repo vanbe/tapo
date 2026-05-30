@@ -22,6 +22,8 @@ pub enum SetCapability {
     Color,
     /// Turn the device on or off.
     OnOff,
+    /// Set the target temperature in Celsius (KE100 TRV).
+    TargetTemperature,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
@@ -110,6 +112,14 @@ pub enum SetCapabilityRequest {
     OnOff {
         /// `true` to turn on, `false` to turn off.
         value: bool,
+    },
+    /// Set the target temperature on a KE100 thermostatic radiator valve.
+    /// Always Celsius — the KE100 firmware does not support Fahrenheit.
+    TargetTemperature {
+        /// Target temperature in °C, between the device's
+        /// `min_control_temperature` and `max_control_temperature`.
+        #[schemars(range(min = 5, max = 30))]
+        value: u8,
     },
 }
 
