@@ -35,6 +35,7 @@ pub async fn get_device_state(
         GetCapabilityRequest::TemperatureHumidityRecords => {
             get_temperature_humidity_records(&params.id, checked).await?
         }
+        GetCapabilityRequest::EnergyUsage => get_energy_usage(&params.id, checked).await?,
     };
 
     let content = vec![Content::json(value)?];
@@ -121,6 +122,36 @@ async fn get_trigger_logs(
             id: id.to_string(),
             capability: "TriggerLogs".to_string(),
             expected: "a trigger-based sensor (S200B/D, T100, T110, T300)".to_string(),
+        }),
+    }
+}
+
+async fn get_energy_usage(
+    id: &str,
+    checked: CheckedDevice,
+) -> Result<serde_json::Value, TapoMcpError> {
+    match checked {
+        CheckedDevice::Parent(DiscoveryResult::PlugEnergyMonitoring { handler, .. }) => {
+            let current_power = handler.get_current_power().await?;
+            let energy_usage = handler.get_energy_usage().await?;
+            Ok(serde_json::json!({
+                "current_power": current_power,
+                "energy_usage": energy_usage,
+            }))
+        }
+        CheckedDevice::PowerStripEnergyMonitoringChild { handler, child_id } => {
+            let plug = handler.plug_unchecked(child_id);
+            let current_power = plug.get_current_power().await?;
+            let energy_usage = plug.get_energy_usage().await?;
+            Ok(serde_json::json!({
+                "current_power": current_power,
+                "energy_usage": energy_usage,
+            }))
+        }
+        _ => Err(TapoMcpError::WrongDeviceType {
+            id: id.to_string(),
+            capability: "EnergyUsage".to_string(),
+            expected: "an energy-monitoring plug (P110, P110M, P115)".to_string(),
         }),
     }
 }

@@ -112,6 +112,9 @@ async fn process_device(device: DiscoveryResult) -> DeviceOutcome {
     if matches!(device, DiscoveryResult::CameraPtz { .. }) {
         get_capabilities.push(GetCapability::Snapshot);
     }
+    if matches!(device, DiscoveryResult::PlugEnergyMonitoring { .. }) {
+        get_capabilities.push(GetCapability::EnergyUsage);
+    }
 
     tracing::debug!(name, model, ip, "Found device");
     DeviceOutcome::Device {
@@ -154,7 +157,10 @@ async fn fetch_children(
                         name: c.nickname,
                         model: c.model,
                         set_capabilities: vec![SetCapability::OnOff],
-                        get_capabilities: vec![GetCapability::DeviceInfo],
+                        get_capabilities: vec![
+                            GetCapability::DeviceInfo,
+                            GetCapability::EnergyUsage,
+                        ],
                     })
                     .collect()
             })

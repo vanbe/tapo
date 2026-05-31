@@ -36,6 +36,9 @@ pub enum GetCapability {
     TemperatureHumidityRecords,
     /// Read paginated trigger logs from a hub child sensor (S200, T100, T110, T300).
     TriggerLogs,
+    /// Read live power (W) and cumulative energy usage (Wh) from an
+    /// energy-monitoring plug (P110, P110M, P115).
+    EnergyUsage,
 }
 
 #[derive(Debug, Deserialize, Serialize, JsonSchema)]
@@ -146,6 +149,10 @@ pub enum GetCapabilityRequest {
         /// `page_size` logs.
         start_id: u64,
     },
+    /// Read live power draw and cumulative energy usage from an
+    /// energy-monitoring plug (P110, P110M, P115). Returns current power in
+    /// watts plus today/this-month runtime (minutes) and energy (Wh).
+    EnergyUsage,
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
