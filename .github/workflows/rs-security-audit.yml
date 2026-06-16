@@ -12,8 +12,6 @@ on:
     paths:
       - "**/Cargo.toml"
       - "**/Cargo.lock"
-  schedule:
-    - cron: "0 0 * * *"
 jobs:
   security_audit:
     name: Audit
